@@ -148,11 +148,11 @@ template<class T> struct segment_set {
        for(size_t i=0;i<n;i++) {
           T a=ranges[i].first;
           T b=ranges[i].second;
-          if(b<=u) { // segment unaffected by insertion
+          if(b<u) { // segment unaffected by insertion
               result.push_back(ranges[i]);
-          } else if(a<v) {
-             a=std::min(a,u);
-             b=std::max(b,v);
+          } else if(a<=v) {
+             u=std::min(a,u);
+             v=std::max(b,v);
           } else {
               result.push_back(std::make_pair(u,v)); had_written=true;
               result.push_back(ranges[i]);
@@ -160,7 +160,6 @@ template<class T> struct segment_set {
        }
        if(!had_written) result.push_back(std::make_pair(u,v));
 
-       print_ranges(result);
        ranges.swap(result);
    };
 

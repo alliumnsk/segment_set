@@ -24,11 +24,9 @@ void print_query(const std::vector<std::pair<T, T>>& result) {
     std::cout << "}\n";
 }
 
-template<class T> struct segment_set_fast {
+template<class T> struct segment_set {
    std::set<std::pair<T,T>> ranges;
 
-
-   // Generic lambda: insert interval [start, end) into ranges, merging overlaps
    void insert (T start, T end) {
        if (start >= end) return;
 
@@ -92,8 +90,7 @@ template<class T> struct segment_set_fast {
    };
 
 
-   // Generic lambda: removei [start, end) from all ranges
-   void removei (T start, T end) {
+   void erase (T start, T end) {
        if (start >= end || ranges.empty()) return;
 
        auto it = ranges.lower_bound({start, start});
@@ -133,7 +130,7 @@ template<class T> struct segment_set_fast {
 
 }; // end class segment_set<T>
 
-template<class T> struct segment_set {
+template<class T> struct segment_set_slow {
    std::vector<std::pair<T,T>> ranges;
 
    void insert (T start, T end) {
@@ -193,7 +190,7 @@ template<class T> struct segment_set {
        return result;
    };
 
-   void removei (T start, T end) {
+   void erase (T start, T end) {
        if (start >= end || ranges.empty()) return;
        std::vector<std::pair<T, T>> result;
 
@@ -308,8 +305,8 @@ void test_insert_merge_and_query() {
     std::cout << "? Merged into single range [10,45).\n";
 }
 
-void test_remove_complex() {
-    std::cout << "\n=== Test: Remove across 3 segments ===\n";
+void test_erase_complex() {
+    std::cout << "\n=== Test: erase across 3 segments ===\n";
     segment_set<int> ranges;
 
     ranges.insert(0, 10);
@@ -317,13 +314,13 @@ void test_remove_complex() {
     ranges.insert(40, 50);
     ranges.insert(60, 70);
 
-    std::cout << "Before remove [8,65): ";
+    std::cout << "Before erase [8,65): ";
     print_ranges(ranges.ranges);
 
-    // Remove [8,65): affects [0,10), [20,30), [40,50), [60,70) ? partial cuts
-    ranges.removei(8, 65);
+    // erase [8,65): affects [0,10), [20,30), [40,50), [60,70) ? partial cuts
+    ranges.erase(8, 65);
 
-    std::cout << "After remove [8,65): ";
+    std::cout << "After erase [8,65): ";
     print_ranges(ranges.ranges);
 
     // Expected: [0,8), [65,70)
@@ -332,7 +329,7 @@ void test_remove_complex() {
     assert(*it == std::make_pair(0, 8)); ++it;
     assert(*it == std::make_pair(65, 70));
 
-    std::cout << "? Remove across 3+ segments worked.\n";
+    std::cout << "? erase across 3+ segments worked.\n";
 }
 
 void test_str() {
@@ -363,15 +360,15 @@ void test_str() {
     res = ranges.query(std::string{"zebra"}, std::string{"zzz"});
     assert(res.empty());
 
-    // Test 5: Remove middle
-    ranges.removei(std::string{"cherry"}, std::string{"grape"});  // cuts [apple, mango) -> [apple,cherry) [grape,mango)
+    // Test 5: erase middle
+    ranges.erase(std::string{"cherry"}, std::string{"grape"});  // cuts [apple, mango) -> [apple,cherry) [grape,mango)
     assert(ranges.ranges.size() == 2);
     it = ranges.ranges.begin();
     assert(it->first == "apple" && it->second == "cherry");
     ++it;
     assert(it->first == "grape" && it->second == "mango");
 
-    std::cout << "After remove [cherry, grape): "; print_ranges(ranges.ranges);
+    std::cout << "After erase [cherry, grape): "; print_ranges(ranges.ranges);
 
     // Test 6: Insert that merges two parts
     ranges.insert(std::string{"cherry"}, std::string{"grape"});  // reconnects
@@ -386,12 +383,67 @@ void test_str() {
     std::cout << "All string range tests passed! !\n";
 }
 
-int main() {
-    test_complex_query();
-    test_insert_merge_and_query();
-    test_remove_complex();
-    test_str();
+using std::string;
+using std::cin;
+using std::cout;
+using std::cerr;
+using std::endl;
 
-    std::cout << "\n?? All advanced tests passed!\n";
-    return 0;
+template<class T> int TestSS() {
+	int n;
+	cin >> n;
+	int v=0;
+	segment_set<T> set1;
+	segment_set_slow<T> set2;
+
+	while(n-->0) {
+		int q;T u,v;
+		cin >> q >> u >> v;
+		switch(q) {
+		case 1: 
+			set1.insert(u,v);
+			set2.insert(u,v);
+			break;
+		case 2: 
+			set1.erase(u,v);
+			set2.erase(u,v);
+			break;
+		case 3: {
+			auto r1=set1.query(u,v);
+			auto r2=set2.query(u,v);
+			for(auto &e : r1) cout << e.first << " " << e.second << " " ; cout << endl;
+			if(r1!=r2) {
+				cout << "test fails!( ";
+				for(auto &e : r2) cout << e.first << " " << e.second << " " ; cout << ")"<< endl;
+				v=1;
+			}}
+			break;
+	
+		default: return 1;
+		}
+	}
+
+	return v;
+}
+
+int main() {
+	string type="int";
+	cin >> type ;
+	assert(type=="int" || type=="string");
+
+	int v=0;
+	if(type=="int") {
+		v=TestSS<int>();
+	} else
+	if(type=="string") {
+	    v=TestSS<string>();
+	} else {
+	  cerr << "unsupported type " << type << "\n";
+	  v=1;
+	}
+	if(v) cerr << "There are errors!\n";
+	else cout << "No errors.\n";
+
+
+    return v;
 }

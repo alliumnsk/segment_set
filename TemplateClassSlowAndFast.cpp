@@ -50,7 +50,27 @@ template<class T> struct segment_set_fast {
        ranges.insert({merged_start, merged_end});
    };
 
-   // Generic lambda: query all ranges overlapping [start, end)
+   std::vector<std::pair<T,T>> query_narrow (T start, T end) {
+       std::vector<std::pair<T, T>> result;
+       if (start >= end) return result;
+       // TODO
+
+       auto it = ranges.lower_bound({start, start});
+       if (it != ranges.begin()) {
+           auto prev = std::prev(it);
+           if (prev->second > start) {
+               result.push_back(*prev);
+           }
+       }
+
+       while (it != ranges.end() && it->first < end) {
+           result.push_back(*it);
+           ++it;
+       }
+
+       return result;
+   };
+
    std::vector<std::pair<T,T>> query (T start, T end) {
        std::vector<std::pair<T, T>> result;
        if (start >= end) return result;
@@ -70,6 +90,7 @@ template<class T> struct segment_set_fast {
 
        return result;
    };
+
 
    // Generic lambda: removei [start, end) from all ranges
    void removei (T start, T end) {
@@ -152,6 +173,21 @@ template<class T> struct segment_set {
           T u=std::max(ranges[i].first,start);
           T v=std::min(ranges[i].second,end);
 
+          if(u<v) result.push_back(ranges[i]);
+       }
+
+       return result;
+   };
+
+   std::vector<std::pair<T,T>> query_narrow (T start, T end) {
+       std::vector<std::pair<T, T>> result;
+
+       size_t n=ranges.size();
+
+       for(size_t i=0;i<n;i++) {
+          T u=std::max(ranges[i].first,start);
+          T v=std::min(ranges[i].second,end);
+
           if(u<v) result.push_back(std::make_pair(u,v));
        }
 
@@ -204,7 +240,6 @@ void test_complex_query() {
 
     // Query [14, 32) -> overlaps [10,15), [20,25), [30,35)
     auto result = ranges.query(14, 32);
-//    auto result = ranges.query(14, 15);
 
     std::cout << "Query [14,32): ";
     print_query(result);

@@ -413,10 +413,11 @@ template<class T> int TestSS() {
 			auto r2=set2.query(u,v);
 			for(auto &e : r1) cout << e.first << " " << e.second << " " ; cout << endl;
 			if(r1!=r2) {
-				cout << "test fails!( ";
-				for(auto &e : r2) cout << e.first << " " << e.second << " " ; cout << ")"<< endl;
 				v=1;
-			}}
+				/*cout << "test fails!( ";*/
+			}
+			for(auto &e : r2) cout << e.first << " " << e.second << " " ; cout << ")"<< endl;
+			}
 			break;
 	
 		default: return 1;
